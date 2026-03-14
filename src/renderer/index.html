@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
+    <title>ocaPDF - PDF Viewer</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+        body {
+            background-color: #1a1a1a;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Custom Menu Bar -->
+    <div class="menubar">
+        <div class="menu-item">
+            <div class="menu-label">File</div>
+            <div class="menu-dropdown">
+                <div class="menu-option" onclick="openPDF()">
+                    <span>Open PDF</span>
+                    <span class="shortcut">Ctrl+O</span>
+                </div>
+                <div class="menu-option" onclick="savePDFAs()">
+                    <span>Save As...</span>
+                    <span class="shortcut">Ctrl+Shift+S</span>
+                </div>
+                <div class="menu-divider"></div>
+                <div class="menu-option" onclick="printPDF()">
+                    <span>Print</span>
+                    <span class="shortcut">Ctrl+P</span>
+                </div>
+                <div class="menu-divider"></div>
+                <div class="menu-option" onclick="closeApp()">
+                    <span>Exit</span>
+                    <span class="shortcut">Alt+F4</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="menu-item">
+            <div class="menu-label">View</div>
+            <div class="menu-dropdown">
+                <div class="menu-option" onclick="zoomIn()">
+                    <span>Zoom In</span>
+                    <span class="shortcut">Ctrl++</span>
+                </div>
+                <div class="menu-option" onclick="zoomOut()">
+                    <span>Zoom Out</span>
+                    <span class="shortcut">Ctrl+-</span>
+                </div>
+                <div class="menu-divider"></div>
+                <div class="menu-option" onclick="resetZoom()">
+                    <span>Reset Zoom</span>
+                    <span class="shortcut">Ctrl+0</span>
+                </div>
+                <div class="menu-divider"></div>
+                <div class="menu-option" onclick="fitPage()">
+                    <span>Fit Page</span>
+                </div>
+                <div class="menu-option" onclick="fitWidth()">
+                    <span>Fit Width</span>
+                </div>
+                <div class="menu-divider"></div>
+                <div class="menu-option" onclick="toggleContinuousMode()">
+                    <span>Continuous Scroll</span>
+                    <span class="shortcut" id="continuousStatus">Off</span>
+                </div>
+                <div class="menu-option" onclick="toggleTwoPageView()">
+                    <span>Two-Page View</span>
+                    <span class="shortcut" id="twoPageStatus">Off</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="menu-item">
+            <div class="menu-label">AI Assistant</div>
+            <div class="menu-dropdown">
+                <div class="menu-option" onclick="toggleAISidebar()">
+                    <span>Open AI Chat</span>
+                    <span class="shortcut">Ctrl+Shift+A</span>
+                </div>
+                <div class="menu-option" onclick="toggleAISidebar();summarizePDF()">
+                    <span>Summarize PDF</span>
+                </div>
+                <div class="menu-divider"></div>
+                <div class="menu-option" onclick="clearAIChat()">
+                    <span>Clear Chat History</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="menu-item">
+            <div class="menu-label">Navigate</div>
+            <div class="menu-dropdown">
+                <div class="menu-option" onclick="previousPage()">
+                    <span>Previous Page</span>
+                    <span class="shortcut">←</span>
+                </div>
+                <div class="menu-option" onclick="nextPage()">
+                    <span>Next Page</span>
+                    <span class="shortcut">→</span>
+                </div>
+                <div class="menu-divider"></div>
+                <div class="menu-option" onclick="firstPage()">
+                    <span>First Page</span>
+                    <span class="shortcut">Home</span>
+                </div>
+                <div class="menu-option" onclick="lastPage()">
+                    <span>Last Page</span>
+                    <span class="shortcut">End</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="menu-item">
+            <div class="menu-label">Help</div>
+            <div class="menu-dropdown">
+                <div class="menu-option" onclick="showHelp()">
+                    <span>Keyboard Shortcuts</span>
+                </div>
+                <div class="menu-option" onclick="showAbout()">
+                    <span>About PDF Viewer</span>
+                </div>
+                <div class="menu-divider"></div>
+                <div class="menu-option" onclick="showDebugSettings()">
+                    <span>Debug Settings</span>
+                </div>
+                <div class="menu-option" onclick="clearAllSettings()">
+                    <span>Clear All Settings</span>
+                </div>
+                <div class="menu-divider"></div>
+                <div class="menu-option" onclick="toggleDevTools()">
+                    <span>Toggle Developer Tools</span>
+                    <span class="shortcut">Ctrl+Shift+I</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="window-controls">
+            <button class="window-btn minimize-btn" onclick="minimizeWindow()" title="Minimize">−</button>
+            <button class="window-btn maximize-btn" onclick="maximizeWindow()" title="Maximize">□</button>
+            <button class="window-btn close-btn" onclick="closeWindow()" title="Close">✕</button>
+        </div>
+    </div>
+
+    <div class="toolbar-tabs">
+        <button class="toolbar-tab active" id="homeTabBtn" onclick="switchToolbarTab('home')">Home</button>
+        <button class="toolbar-tab" id="annotateTabBtn" onclick="switchToolbarTab('annotate')">Annotate</button>
+        <button class="toolbar-tab" id="viewTabBtn" onclick="switchToolbarTab('view')">View</button>
+    </div>
+
+    <div class="toolbar-content">
+        <div id="homeToolbar" class="toolbar-pane active">
+            <button id="selectBtn" title="Open PDF (Ctrl+O)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                </svg>
+            </button>
+            <div class="toolbar-divider"></div>
+            <div class="search-group">
+                <input id="searchInput" type="text" placeholder="Search..." title="Search" />
+                <button id="searchPrev" title="Previous match">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                </button>
+                <button id="searchNext" title="Next match">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
+                </button>
+                <div id="searchResults" class="search-results" aria-live="polite"></div>
+            </div>
+            <div class="toolbar-divider"></div>
+            <button id="prevBtn" disabled title="Previous Page (←)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+            </button>
+            <button id="nextBtn" disabled title="Next Page (→)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+            </button>
+            <div class="page-info">
+                <span id="currentPage">0</span> / <span id="totalPages">0</span>
+            </div>
+            <input type="number" id="pageInput" placeholder="Go to..." min="1" title="Enter page number">
+        </div>
+
+        <div id="annotateToolbar" class="toolbar-pane">
+            <button id="highlightBtn" title="Highlight Text">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m9 11-6 6v3h9l3-3"></path>
+                    <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"></path>
+                </svg>
+            </button>
+            <input type="color" id="highlightColor" value="#ffff00" title="Highlight Color" class="color-picker">
+            <div class="toolbar-divider"></div>
+            <button id="drawBtn" title="Freehand Draw">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                </svg>
+            </button>
+            <div class="tool-options" id="drawOptions" style="display: none; align-items: center; gap: 4px;">
+                <select id="brushSize" title="Brush Size" style="width: 60px;">
+                    <option value="2">2px</option>
+                    <option value="5">5px</option>
+                    <option value="10">10px</option>
+                    <option value="20">20px</option>
+                </select>
+                <div class="style-group" style="display: flex; gap: 2px;">
+                    <button id="penBtn" class="style-btn active" title="Pen">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
+                            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
+                            <path d="M2 2l7.586 7.586"></path>
+                            <circle cx="11" cy="11" r="2"></circle>
+                        </svg>
+                    </button>
+                    <button id="markerBtn" class="style-btn" title="Marker">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 7L13 15L9 11L17 3L21 7Z"></path>
+                            <path d="M11.5 13.5L8.5 10.5L3 16V21H8L13.5 15.5L10.5 12.5"></path>
+                        </svg>
+                    </button>
+                    <button id="highlighterBtn" class="style-btn" title="Highlighter">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 11l-6 6v3h9l3-3"></path>
+                            <path d="M22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"></path>
+                        </svg>
+                    </button>
+                </div>
+                <input type="color" id="drawColor" value="#ff0000" title="Draw Color" class="color-picker">
+            </div>
+            <button id="eraserBtn" title="Eraser">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 20H7L3 16C2 15 2 13 3 12L13 2L22 11L20 20Z"></path>
+                    <path d="M17 17L7 7"></path>
+                </svg>
+            </button>
+            <div class="toolbar-divider"></div>
+            <button id="textBtn" title="Add Text">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 7V4h16v3"></path>
+                    <path d="M9 20h6"></path>
+                    <path d="M12 4v16"></path>
+                </svg>
+            </button>
+            <input type="color" id="textColor" value="#000000" title="Text Color" class="color-picker">
+            <button id="noteBtn" title="Add Sticky Note">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3z"></path>
+                    <path d="M15 3v6h6"></path>
+                    <line x1="9" y1="13" x2="15" y2="13"></line>
+                    <line x1="9" y1="17" x2="15" y2="17"></line>
+                </svg>
+            </button>
+            <div class="toolbar-divider"></div>
+            <button id="undoDrawBtn" title="Undo Annotation" disabled>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 7v6h6"></path>
+                    <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+                </svg>
+            </button>
+            <button id="redoDrawBtn" title="Redo Annotation" disabled>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 7v6h-6"></path>
+                    <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"></path>
+                </svg>
+            </button>
+            <div class="toolbar-divider"></div>
+            <button id="clearAnnsBtn" title="Clear All Annotations">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18"></path>
+                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                </svg>
+            </button>
+        </div>
+
+        <div id="viewToolbar" class="toolbar-pane">
+            <button id="zoomOutBtn" title="Zoom Out (Ctrl+-)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    <line x1="8" y1="11" x2="14" y2="11"></line>
+                </svg>
+            </button>
+            <button id="zoomInBtn" title="Zoom In (Ctrl++)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    <line x1="11" y1="8" x2="11" y2="14"></line>
+                    <line x1="8" y1="11" x2="14" y2="11"></line>
+                </svg>
+            </button>
+            <button id="resetZoomBtn" title="Reset Zoom (Ctrl+0)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 3h6v6"></path>
+                    <path d="M9 21H3v-6"></path>
+                    <path d="M21 3l-7 7"></path>
+                    <path d="M3 21l7-7"></path>
+                </svg>
+            </button>
+            <div class="toolbar-divider"></div>
+            <select id="scaleSelect" style="width: 120px;" title="Select zoom level">
+                <option value="page-fit">Fit Page</option>
+                <option value="page-width">Fit Width</option>
+                <option value="50">50%</option>
+                <option value="75">75%</option>
+                <option value="100" selected>100%</option>
+                <option value="125">125%</option>
+                <option value="150">150%</option>
+                <option value="200">200%</option>
+            </select>
+        </div>
+    </div>
+    <div id="tabBar" class="tab-bar"></div>
+
+    <div class="app-body">
+        <aside class="sidebar" id="sidebar">
+            <button id="toggleSidebar" class="sidebar-toggle" title="Toggle sidebar">☰</button>
+            <div class="sidebar-tabs">
+                <button id="thumbTab" class="sidebar-tab active"
+                    onclick="switchSidebarTab('thumbnails')">Thumbnails</button>
+                <button id="outlineTab" class="sidebar-tab" onclick="switchSidebarTab('outline')">Outline</button>
+                <button id="annotationsTab" class="sidebar-tab"
+                    onclick="switchSidebarTab('annotations')">Annotations</button>
+            </div>
+            <div class="sidebar-content">
+                <div class="thumbnails active" id="thumbnails"></div>
+                <div class="outline" id="outline" style="display: none;"></div>
+                <div class="annotations-list" id="annotationsList" style="display: none;"></div>
+            </div>
+        </aside>
+
+        <div class="viewer-container">
+            <div class="viewer" id="viewer">
+                <div class="no-pdf">Select a PDF file to view</div>
+            </div>
+        </div>
+
+        <!-- AI Chat Right Sidebar -->
+        <aside class="ai-sidebar" id="aiSidebar">
+            <div class="ai-sidebar-header">
+                <h3>AI Assistant</h3>
+                <button class="ai-sidebar-close" onclick="toggleAISidebar()" title="Close AI Chat">✕</button>
+            </div>
+            <div class="ai-sidebar-content">
+                <div class="ai-summarize-section">
+                    <button class="ai-summarize-btn" onclick="summarizePDF()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                            <polyline points="10 9 9 9 8 9"></polyline>
+                        </svg>
+                        Summarize PDF
+                    </button>
+                </div>
+                <div class="ai-chat" id="aiOutput">
+                    <div class="ai-placeholder">Ask questions about this PDF or click Summarize</div>
+                </div>
+                <div class="ai-input-area">
+                    <input type="text" id="aiQuestionInput" placeholder="Ask a question..."
+                        onkeypress="if(event.key==='Enter')askAIQuestion()">
+                    <button onclick="askAIQuestion()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                    </button>
+                </div>
+                <div class="ai-actions">
+                    <button class="ai-clear-btn" onclick="clearAIChat()">Clear Chat</button>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Keyboard Shortcuts Help Modal -->
+    <div id="helpModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Keyboard Shortcuts</h2>
+                <button class="modal-close" onclick="closeHelp()">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="shortcuts-grid">
+                    <div class="shortcut-item">
+                        <kbd>Ctrl+O</kbd> <span>Open PDF file</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <kbd>←</kbd> <span>Previous page</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <kbd>→</kbd> <span>Next page</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <kbd>Home</kbd> <span>First page</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <kbd>End</kbd> <span>Last page</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <kbd>Ctrl++</kbd> <span>Zoom in</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <kbd>Ctrl+-</kbd> <span>Zoom out</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <kbd>Ctrl+0</kbd> <span>Reset zoom</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <kbd>Ctrl+Shift+A</kbd> <span>Open AI Assistant</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <kbd>H</kbd> <span>Highlight Tool</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <kbd>D</kbd> <span>Draw Tool</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <kbd>N</kbd> <span>Note Tool</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <kbd>T</kbd> <span>Text Tool</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <kbd>Esc</kbd> <span>Deselect tool</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- About Modal -->
+    <div id="aboutModal" class="modal">
+        <div class="modal-content" style="width: 400px;">
+            <div class="modal-header">
+                <h2>About PDF Viewer</h2>
+                <button class="modal-close" onclick="closeAbout()">✕</button>
+            </div>
+            <div class="modal-body">
+                <p><strong>PageVue</strong> v1.0</p>
+                <p>A lightweight PDF viewer built with Electron and PDF.js</p>
+                <p style="margin-top: 20px; font-size: 12px; color: #888;">© 2026 PageVue. All rights reserved.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Debug Settings Modal -->
+    <div id="statusBar" class="status-bar">
+        <div class="status-left">
+            <span id="statusFilePath">No file open</span>
+        </div>
+        <div class="status-right">
+            <span id="statusMode"></span>
+            <span id="statusZoom">100%</span>
+            <span id="statusPage">0 / 0</span>
+        </div>
+    </div>
+
+    <div id="debugModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Debug: localStorage Settings</h2>
+                <button class="modal-close" onclick="closeDebugSettings()">✕</button>
+            </div>
+            <div class="modal-body">
+                <pre id="debugContent"
+                    style="background: #1e1e1e; color: #ddd; padding: 12px; border-radius: 4px; overflow: auto; max-height: 400px; font-size: 12px;"></pre>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="renderer.js"></script>
+</body>
+
+</html>

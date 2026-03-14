@@ -1,0 +1,38 @@
+{
+  "name": "ocaPDF",
+  "version": "1.0.0",
+  "main": "src/main/app.js",
+  "scripts": {
+    "dev": "electron ."
+  },
+  "author": "",
+  "license": "ISC",
+  "description": "A lightweight PDF viewer built with Electron and PDF.js",
+  "devDependencies": {
+    "electron": "^30.0.6"
+  },
+  "build": {
+    "protocols": [
+      {
+        "name": "ocaPDF Protocol",
+        "schemes": [
+          "ocaPDF"
+        ]
+      }
+    ],
+    "fileAssociations": [
+      {
+        "ext": "pdf",
+        "name": "PDF Document",
+        "role": "Viewer",
+        "icon": "assets/icon.png"
+      }
+    ]
+  },
+  "dependencies": {
+    "@google/genai": "^1.45.0",
+    "dotenv": "^17.3.1",
+    "groq-sdk": "^1.1.1",
+    "pdfjs-dist": "^4.7.76"
+  }
+}
